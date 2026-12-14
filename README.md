@@ -16,10 +16,10 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 Open `index.html` in your browser.
 
 ## Publish on GitHub Pages
-1. Create a repository, e.g. `sweet-aura`.
+1. Create a repository, e.g. `sweet_aura`.
 2. Upload all files to the **root** of the repo (Add file → Upload files).
 3. Go to **Settings → Pages**, set Source to **Deploy from a branch**, branch `main`, folder `/ (root)`.
-4. Your site goes live at `https://<your-username>.github.io/sweet-aura/`.
+4. Your site goes live at `https://<your-username>.github.io/sweet_aura/`.
 
 ## Next steps
 - Replace the emoji and CSS gift boxes with real product photos (`<img>`).
