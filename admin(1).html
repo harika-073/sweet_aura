@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sweet Aura Admin</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+body{padding-bottom:30px}
+.adm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--wine);color:#fff;padding:12px 16px}
+.adm-top button{min-height:44px;padding:0 14px;border-radius:99px;border:0;background:#fff;color:var(--wine);font-weight:600;cursor:pointer}
+.adm-login{max-width:380px;margin:40px auto}
+.ord{border-bottom:1px solid var(--pink);padding:12px 0}
+.ord select{width:auto;min-height:44px}
+.row2{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="adm-top"><b>Sweet Aura Admin</b><span><button id="refresh" type="button">Refresh</button> <button id="logout" type="button">Log out</button></span></div>
+  <main>
+    <div class="stats">
+      <div class="stat"><span>🎁</span><small>Total orders</small><b id="sOrders">0</b></div>
+      <div class="stat"><span>₹</span><small>Revenue (not cancelled)</small><b id="sRev">₹0</b></div>
+      <div class="stat"><span>👥</span><small>Customers</small><b id="sCust">0</b></div>
+      <div class="stat"><span>⏳</span><small>Open orders</small><b id="sOpen">0</b></div>
+    </div>
+    <div class="dash-grid">
+      <div class="panel"><h3>Orders by status</h3><div id="byStatus"></div></div>
+      <div class="panel"><h3>Top items</h3><div id="topItems"></div></div>
+    </div>
+    <div class="panel"><h3>Reset a customer's password</h3>
+      <label>Customer mobile number<input id="rpPhone" type="tel" inputmode="numeric" maxlength="13"></label>
+      <label>New password (min 6 characters)<input id="rpPw" type="text" maxlength="60" autocomplete="off"></label>
+      <p class="error" id="rpMsg" role="alert"></p>
+      <button class="btn primary" id="rpBtn" type="button">Reset password</button></div>
+    <div class="panel"><h3>Orders</h3><p class="error" id="appErr" role="alert"></p><div id="orderList"></div></div>
+  </main>
+</div>
+<script>
+"use strict";
+const S = { placed: "Placed", confirmed: "Confirmed", preparing: "Preparing", out_for_delivery: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled" };
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEY = "sweetAuraAuth_v1";
+let auth = null;
+try { auth = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!auth || auth.role !== "admin" || !auth.token) location.replace("login.html");
+
+async function call(action, body) {
+  const res = await fetch("/api?action=" + action, { method: body ? "POST" : "GET",
+    headers: Object.assign({ authorization: "Bearer " + auth.token }, body ? { "content-type": "application/json" } : {}),
+    body: body ? JSON.stringify(body) : undefined });
+  let d = {}; try { d = await res.json(); } catch (e) {}
+  if (res.status === 401) { try { localStorage.removeItem(KEY); } catch (e) {} location.replace("login.html"); }
+  if (!res.ok) throw new Error(d.error || "Could not reach the order service.");
+  return d;
+}
+function render(list) {
+  const live = list.filter(o => o.status !== "cancelled");
+  $("#sOrders").textContent = list.length;
+  $("#sRev").textContent = "₹" + live.reduce((s, o) => s + o.total, 0);
+  $("#sCust").textContent = new Set(list.map(o => o.phone)).size;
+  $("#sOpen").textContent = list.filter(o => !["delivered", "cancelled"].includes(o.status)).length;
+  $("#byStatus").innerHTML = Object.keys(S).map(k => `<div class="row2"><span>${S[k]}</span><b>${list.filter(o => o.status === k).length}</b></div>`).join("");
+  const tally = {};
+  live.forEach(o => o.items.forEach(i => tally[i.name] = (tally[i.name] || 0) + i.qty));
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("#topItems").innerHTML = top.length ? top.map(([n, q]) => `<div class="row2"><span>${esc(n)}</span><b>${q} sold</b></div>`).join("") : '<p class="note">No orders yet.</p>';
+  $("#orderList").innerHTML = list.length ? list.map(o => `<div class="ord">
+    <div class="row2"><b>#${esc(o.id)} • ₹${o.total}</b><span class="note">${new Date(o.created_at).toLocaleString("en-IN")}</span></div>
+    <div>${esc(o.name)} • <a href="https://wa.me/91${esc(o.phone)}" target="_blank" rel="noopener">${esc(o.phone)} (WhatsApp)</a></div>
+    <ul>${o.items.map(i => `<li>${esc(i.name)} x${i.qty}${i.note ? `<br><span class="note">${esc(i.note)}</span>` : ""}</li>`).join("")}</ul>
+    <label>Status <select data-id="${esc(o.id)}" aria-label="Status for order ${esc(o.id)}">${Object.keys(S).map(k => `<option value="${k}"${k === o.status ? " selected" : ""}>${S[k]}</option>`).join("")}</select></label></div>`).join("")
+    : '<p class="note">No orders yet.</p>';
+}
+async function load() { $("#appErr").textContent = ""; try { render((await call("adminorders")).orders); } catch (e) { $("#appErr").textContent = e.message; } }
+$("#refresh").addEventListener("click", load);
+$("#logout").addEventListener("click", async () => {
+  try { await call("logout", {}); } catch (e) {}
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  location.replace("login.html");
+});
+$("#orderList").addEventListener("change", async e => {
+  const s = e.target.closest("select[data-id]"); if (!s) return;
+  try { await call("status", { id: s.dataset.id, status: s.value }); await load(); } catch (x) { $("#appErr").textContent = x.message; }
+});
+$("#rpBtn").addEventListener("click", async () => {
+  const m = $("#rpMsg");
+  try { await call("resetpw", { phone: $("#rpPhone").value, password: $("#rpPw").value }); m.style.color = "#1b6b3a"; m.textContent = "Password changed. Tell the customer their new password."; $("#rpPw").value = ""; }
+  catch (x) { m.style.color = ""; m.textContent = x.message; }
+});
+if (auth && auth.token) load();
+</script>
+</body>
+</html>

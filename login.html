@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8dce7">
+<title>Sign in | Sweet Aura</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+body{padding-bottom:0;min-height:100vh;background:linear-gradient(160deg,#fde9f0,#f8dce7 55%,#f4b6cb)}
+.login-wrap{max-width:460px;margin:0 auto;padding:28px 16px}
+.login-title{font:700 2rem/1.1 var(--serif);color:var(--wine);border-left:6px solid var(--wine);padding-left:12px;margin:0 0 20px}
+.login-title span{color:var(--deep);display:block}
+.login-card{background:#fff;border-radius:30px;overflow:hidden;box-shadow:0 14px 40px rgba(122,31,61,.22);border-top:8px solid var(--wine)}
+.login-in{padding:20px 22px}
+.login-logo{text-align:center;font:700 1.9rem var(--serif);color:var(--wine);line-height:1.1}
+.login-logo small{display:block;font:600 .65rem system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--deep)}
+.login-card h2{margin:14px 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--pink);border-radius:99px;padding:4px;margin-bottom:16px}
+.seg button{min-height:48px;border:0;border-radius:99px;background:none;font-weight:600;font-size:1rem;font-family:inherit;color:var(--wine);cursor:pointer}
+.seg button.on{background:var(--wine);color:#fff;box-shadow:0 4px 12px rgba(122,31,61,.3)}
+.fld{display:flex;align-items:center;gap:10px;background:var(--cream);border:2px solid var(--blush);border-radius:99px;padding:0 14px;margin-bottom:12px}
+.fld input{flex:1;min-width:0;border:0;background:none;padding:14px 0;font-family:inherit;font-size:1rem;outline:none}
+.fld button{border:0;background:none;font-size:1.2rem;min-width:44px;min-height:44px;cursor:pointer}
+.forgot{display:block;text-align:right;font-weight:600;margin:4px 0 12px}
+.signin{width:100%;min-height:56px;border:0;border-radius:99px;background:linear-gradient(90deg,#b5395f,var(--wine));color:#fff;font-weight:700;font-size:1.05rem;font-family:inherit;letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 20px rgba(122,31,61,.3)}
+.signin:disabled{opacity:.6}
+.center{text-align:center;margin:14px 0 4px}
+.help{background:var(--cream);border-radius:14px;padding:10px;font-size:.88rem}
+.login-foot{background:var(--wine);color:#fff;text-align:center;font-size:.85rem;padding:14px}
+.login-foot a{color:#fff}
+</style>
+</head>
+<body>
+<main class="login-wrap">
+  <h1 class="login-title">Welcome to <span>Sweet Aura</span></h1>
+  <section class="login-card">
+    <div class="login-in">
+      <div class="login-logo"><span class="heart">♡</span> Sweet Aura<small>Gifting Happiness</small></div>
+      <h2 id="formTitle">Sign In</h2>
+      <div class="seg" role="tablist" aria-label="Sign in as">
+        <button type="button" id="tabC" class="on" role="tab" aria-selected="true">🛍 Customer</button>
+        <button type="button" id="tabA" role="tab" aria-selected="false">🔐 Admin</button>
+      </div>
+      <form id="loginForm" novalidate>
+        <label class="fld" id="nameRow" hidden><span aria-hidden="true">✨</span><input id="lname" type="text" maxlength="60" placeholder="Your name" autocomplete="name"></label>
+        <label class="fld"><span aria-hidden="true">👤</span><input id="lid" type="tel" inputmode="numeric" placeholder="Mobile number" autocomplete="username"></label>
+        <label class="fld"><span aria-hidden="true">🔒</span><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"><button type="button" id="eye" aria-label="Show password">👁</button></label>
+        <a id="forgot" class="forgot" href="#">Forgot Password?</a>
+        <p class="help" id="helpMsg" hidden></p>
+        <p class="error" id="lerr" role="alert"></p>
+        <button class="signin" id="submitBtn" type="submit">SIGN IN →</button>
+      </form>
+      <p class="center" id="switchRow">New here? <a href="#" id="toggleMode">Create an account</a></p>
+    </div>
+    <div class="login-foot">© 2026 Sweet Aura · Small Gestures... Big Smiles ♡</div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let role = "customer", mode = "login";
+const KEY = "sweetAuraAuth_v1";
+try { const a = JSON.parse(localStorage.getItem(KEY)); if (a && a.token) location.replace(a.role === "admin" ? "admin.html" : "index.html#dashboard"); } catch (e) {}
+
+function paint() {
+  const admin = role === "admin", reg = mode === "register" && !admin;
+  $("#tabC").classList.toggle("on", !admin); $("#tabA").classList.toggle("on", admin);
+  $("#tabC").setAttribute("aria-selected", String(!admin)); $("#tabA").setAttribute("aria-selected", String(admin));
+  $("#lid").type = admin ? "text" : "tel"; $("#lid").placeholder = admin ? "Admin ID" : "Mobile number";
+  $("#lid").setAttribute("autocomplete", "username");
+  $("#nameRow").hidden = !reg;
+  $("#formTitle").textContent = admin ? "Admin Sign In" : reg ? "Create Account" : "Sign In";
+  $("#submitBtn").textContent = reg ? "CREATE ACCOUNT →" : "SIGN IN →";
+  $("#lpw").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+  $("#forgot").hidden = reg; $("#switchRow").hidden = admin;
+  $("#toggleMode").textContent = reg ? "Sign in" : "Create an account";
+  $("#switchRow").firstChild.textContent = reg ? "Already have an account? " : "New here? ";
+  $("#helpMsg").hidden = true; $("#lerr").textContent = "";
+}
+$("#tabC").addEventListener("click", () => { role = "customer"; paint(); });
+$("#tabA").addEventListener("click", () => { role = "admin"; mode = "login"; paint(); });
+$("#toggleMode").addEventListener("click", e => { e.preventDefault(); mode = mode === "login" ? "register" : "login"; paint(); });
+$("#eye").addEventListener("click", () => {
+  const show = $("#lpw").type === "password"; $("#lpw").type = show ? "text" : "password";
+  $("#eye").setAttribute("aria-label", show ? "Hide password" : "Show password");
+});
+$("#forgot").addEventListener("click", e => {
+  e.preventDefault(); const h = $("#helpMsg"); h.hidden = false;
+  h.innerHTML = role === "admin"
+    ? "The admin password is set in Cloudflare (the ADMIN_PASSWORD secret). Change it there and redeploy."
+    : 'Message Sweet Aura on Instagram <a href="https://www.instagram.com/sweet.aura.gifts/" target="_blank" rel="noopener">@sweet.aura.gifts</a> or WhatsApp with your mobile number, and we will reset your password.';
+});
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const id = $("#lid").value.trim(), password = $("#lpw").value, name = $("#lname").value.trim(), err = $("#lerr");
+  const reg = mode === "register" && role === "customer";
+  if (!id) { err.textContent = role === "admin" ? "Enter your admin ID." : "Enter your mobile number."; return; }
+  if (role === "customer" && id.replace(/\D/g, "").length < 10) { err.textContent = "Enter a valid 10-digit mobile number."; return; }
+  if (reg && !name) { err.textContent = "Please enter your name."; return; }
+  if (!password) { err.textContent = "Enter your password."; return; }
+  if (reg && password.length < 6) { err.textContent = "Password must be at least 6 characters."; return; }
+  err.textContent = ""; $("#submitBtn").disabled = true;
+  try {
+    const res = await fetch("/api?action=" + (reg ? "register" : "login"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ role, id, password, name }) });
+    let d = {}; try { d = await res.json(); } catch (x) {}
+    if (!res.ok) throw new Error(d.error || "Sign in is not available right now. Please try again later.");
+    try { localStorage.setItem(KEY, JSON.stringify({ token: d.token, role: d.role, name: d.name, phone: d.phone })); } catch (x) {}
+    location.replace(d.role === "admin" ? "admin.html" : "index.html#dashboard");
+  } catch (x) { err.textContent = x.message; $("#submitBtn").disabled = false; }
+});
+paint();
+</script>
+</body>
+</html>
